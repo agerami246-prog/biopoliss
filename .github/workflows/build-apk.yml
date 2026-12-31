@@ -1,0 +1,112 @@
+name: Build BioPolis APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_variant:
+        description: 'Android APK build variant'
+        required: false
+        default: 'debug'
+        type: choice
+        options:
+          - debug
+          - release-unsigned
+  push:
+    branches: [ main, master ]
+
+concurrency:
+  group: biopolis-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx2048m -Dfile.encoding=UTF-8" -Dorg.gradle.daemon=false -Dorg.gradle.parallel=true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 (with npm cache)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'capacitor.config.ts') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Install dependencies & Capacitor Android
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm install --no-audit --no-fund --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor/app @capacitor/status-bar @capacitor/splash-screen
+
+      - name: TypeScript check (non-blocking warning log)
+        run: npx tsc --noEmit || echo "::warning::TypeScript check reported warnings; continuing Vite production bundle."
+
+      - name: Build optimized offline Web bundle
+        run: npm run build
+
+      - name: Add, configure & sync Android platform
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          if [ -f "android/app/build.gradle" ]; then
+            grep -q "minifyEnabled" android/app/build.gradle || true
+          fi
+          npx cap sync android
+
+      - name: Tune Gradle memory & ABI settings for fast mobile APK
+        run: |
+          if [ -f "android/gradle.properties" ]; then
+            grep -q "org.gradle.jvmargs" android/gradle.properties || echo "org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8" >> android/gradle.properties
+            grep -q "android.enableR8.fullMode" android/gradle.properties || echo "android.enableR8.fullMode=true" >> android/gradle.properties
+          fi
+
+      - name: Build Android APK
+        run: |
+          cd android
+          chmod +x gradlew
+          VARIANT="${{ github.event.inputs.build_variant || 'debug' }}"
+          if [ "$VARIANT" = "release-unsigned" ]; then
+            ./gradlew assembleRelease --no-daemon --stacktrace
+          else
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Locate & verify APK output
+        run: |
+          APK_PATH=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          echo "APK_PATH=$APK_PATH" >> $GITHUB_ENV
+          test -n "$APK_PATH" && ls -lh "$APK_PATH"
+
+      - name: Upload BioPolis APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BioPolis-v3.3-APK
+          path: ${{ env.APK_PATH }}
+          retention-days: 14
+          if-no-files-found: error

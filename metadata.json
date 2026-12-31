@@ -1,0 +1,6 @@
+{
+  "name": "زیست‌شهر (BioPolis)",
+  "description": "شبیه‌ساز سه‌بعدی تعاملی آناتومی و تمدن زنده بدن انسان با سه سطح بزرگ‌نمایی پیوسته و لنز دوگانه کاوشگر و پزشکی.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

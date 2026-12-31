@@ -1,0 +1,22 @@
+{
+  "name": "زیست‌شهر — BioPolis 3D Anatomy",
+  "short_name": "زیست‌شهر",
+  "description": "شبیه‌ساز سه‌بعدی تعاملی آناتومی و تمدن زنده بدن انسان با ۲۱۰ فاز، داستان تعاملی ۵ اپیزودی و اجرای ۱۰۰٪ آفلاین.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#020617",
+  "background_color": "#020617",
+  "lang": "fa",
+  "dir": "rtl",
+  "categories": ["education", "medical", "games"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
