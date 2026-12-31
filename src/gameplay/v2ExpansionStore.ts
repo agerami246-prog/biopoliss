@@ -471,6 +471,11 @@ export const v2ExpansionStore = {
     emit();
   },
 
+  cancelCameraFlight(): void {
+    snapshot = { ...snapshot, flightEpoch: snapshot.flightEpoch + 1 };
+    emit();
+  },
+
   flyToOrganTarget(
     organTarget: string,
     options?: {

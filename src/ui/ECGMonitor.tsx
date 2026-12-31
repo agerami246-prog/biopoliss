@@ -487,7 +487,7 @@ export function ECGMonitor({
       return null;
     }
     return (
-      <div dir={dir} className="flex justify-center">
+      <div dir={dir} className="pointer-events-auto flex justify-center">
         <button
           type="button"
           onClick={() => handleSetExpanded(true)}

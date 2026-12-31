@@ -689,13 +689,13 @@ export default function App() {
             </div>
           </header>
 
-          {/* Directly Below Top Bar: Slim VitalsHUD Strip */}
-          <div className="pointer-events-auto flex w-full justify-center">
+          {/* Directly Below Top Bar: Slim VitalsHUD Strip (transparent pass-through sides) */}
+          <div className="pointer-events-none flex w-full justify-center">
             <VitalsHUD />
           </div>
 
-          {/* Directly Beneath VitalsHUD: Slim Collapsible ECG Oscilloscope Monitor */}
-          <div className="pointer-events-auto flex w-full justify-center">
+          {/* Directly Beneath VitalsHUD: Slim Collapsible ECG Oscilloscope Monitor (transparent pass-through sides) */}
+          <div className="pointer-events-none flex w-full justify-center">
             <ECGMonitor />
           </div>
 

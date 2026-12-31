@@ -797,6 +797,8 @@ export function BioScene() {
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.style.userSelect = 'none';
+    renderer.domElement.style.overscrollBehavior = 'none';
     container.appendChild(renderer.domElement);
 
     const buildStudioEnvironment = () => {
@@ -843,7 +845,7 @@ export function BioScene() {
     controls.target.copy(MACRO_TARGET_POS);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.enablePan = false;
+    controls.enablePan = true;
     controls.enableRotate = true;
     controls.enableZoom = true;
     controls.rotateSpeed = 0.85;
@@ -854,7 +856,7 @@ export function BioScene() {
     controls.maxPolarAngle = Math.PI - 0.08;
     controls.touches = {
       ONE: THREE.TOUCH.ROTATE,
-      TWO: THREE.TOUCH.DOLLY_ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
     };
     controls.enabled = !isPaused;
 
@@ -1100,6 +1102,8 @@ export function BioScene() {
       if (isAtlasFlying || pendingMacroBoxReq !== null) {
         isAtlasFlying = false;
         pendingMacroBoxReq = null;
+        hasAtlasPinnedTarget = false;
+        v2ExpansionStore.cancelCameraFlight();
       }
     };
 
@@ -2428,6 +2432,7 @@ export function BioScene() {
         return;
       }
 
+      cancelAtlasFly();
       multiTouchDetected = false;
       tapPointerId = event.pointerId;
       pointerDownX = event.clientX;
@@ -2581,7 +2586,7 @@ export function BioScene() {
     canvasEl.addEventListener('pointerup', handlePointerUp);
     canvasEl.addEventListener('pointercancel', handlePointerCancel);
     canvasEl.addEventListener('wheel', handleZoomInputStart, { passive: true });
-    canvasEl.addEventListener('touchstart', handleZoomInputStart, { passive: true });
+    canvasEl.addEventListener('touchstart', handleZoomInputStart, { passive: false });
 
     // 11. Window Resize Handling
     const handleResize = () => {
@@ -2854,7 +2859,7 @@ export function BioScene() {
     <div
       ref={containerRef}
       aria-label="صحنه سه‌بعدی زیست‌شهر"
-      className="fixed inset-0 z-0 overflow-hidden bg-[#050a14] touch-none select-none"
+      className="fixed inset-0 z-0 overflow-hidden bg-[#050a14] touch-none select-none overscroll-none"
     />
   );
 }
