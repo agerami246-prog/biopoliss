@@ -33,9 +33,6 @@ export default defineConfig(() => {
     worker: {
       format: 'es',
     },
-    esbuild: {
-      legalComments: 'none',
-    },
     build: {
       target: 'es2020',
       cssCodeSplit: true,

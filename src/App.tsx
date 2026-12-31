@@ -438,6 +438,7 @@ export default function App() {
         <ClinicalUrologyPelvicModal />
         <ClinicalOphthalmologyEntModal />
         <ClinicalPsychiatryNeurobehavioralModal />
+      </Suspense>
       </>
     );
   }
@@ -729,6 +730,7 @@ export default function App() {
       <TraineeProfileModal />
       <HallOfFameModal />
       <EmergencyCampaignModal />
+      <Suspense fallback={null}>
       <ClinicalDiagnosticsModal />
       <ClinicalPharmacologyModal />
       <ClinicalIcuAbgModal />
