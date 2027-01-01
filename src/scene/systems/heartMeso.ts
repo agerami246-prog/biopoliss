@@ -563,6 +563,24 @@ export function buildHeartMeso(
   rvCavityMesh.rotation.z = 0.26;
   rightVentricleGroup.add(rvCavityMesh);
 
+  // Thin cut-wall myocardial crescent rim around Right Ventricle (0.0042 vs LV 0.0126 = exact 3:1 LV:RV ratio)
+  const rvMyoRimGeo = createTube(
+    [
+      new THREE.Vector3(-0.018, 0.004, 0.01),
+      new THREE.Vector3(-0.026, -0.036, 0.012),
+      new THREE.Vector3(-0.044, -0.068, 0.011),
+      new THREE.Vector3(-0.068, -0.048, 0.009),
+      new THREE.Vector3(-0.072, -0.008, 0.006),
+    ],
+    Math.max(10, Math.floor(preset.tubeTubularSegs * 0.85)),
+    0.0042,
+    preset.tubeRadialSegs,
+  );
+  const rvMyoRimMesh = new THREE.Mesh(rvMyoRimGeo, rvWallMat);
+  rvMyoRimMesh.name = 'RightVentricleThinWallRim';
+  rvMyoRimMesh.userData.wallThicknessRatioToLv = 1 / 3;
+  rightVentricleGroup.add(rvMyoRimMesh);
+
   // Pulmonary Trunk emerging from Right Ventricle outflow tract & bifurcating
   const pulmonaryTrunkGroup = new THREE.Group();
   pulmonaryTrunkGroup.name = 'PulmonaryTrunkGroup';
@@ -684,7 +702,9 @@ export function buildHeartMeso(
       0.0075,
       preset.tubeRadialSegs,
     );
-    leftAtriumGroup.add(new THREE.Mesh(pvGeo, laOuterMat));
+    const pvMesh = new THREE.Mesh(pvGeo, laOuterMat);
+    pvMesh.name = `PulmonaryVein_${i}`;
+    leftAtriumGroup.add(pvMesh);
   }
 
   // D. LEFT VENTRICLE ('left_ventricle') — Thickest Muscular Chamber & Cardiac Apex
@@ -740,13 +760,13 @@ export function buildHeartMeso(
     [
       new THREE.Vector3(0.018, 0.008, 0.009),
       new THREE.Vector3(0.024, -0.046, 0.011),
-      new THREE.Vector3(0.038, -0.098, 0.011),
-      new THREE.Vector3(0.072, -0.076, 0.008),
-      new THREE.Vector3(0.091, -0.026, 0.004),
-      new THREE.Vector3(0.084, 0.016, 0.0),
+      new THREE.Vector3(0.042, -0.102, 0.018),
+      new THREE.Vector3(0.074, -0.076, 0.012),
+      new THREE.Vector3(0.091, -0.026, 0.006),
+      new THREE.Vector3(0.084, 0.016, 0.002),
     ],
     preset.tubeTubularSegs,
-    0.0125,
+    0.0126,
     preset.tubeRadialSegs,
   );
   const lvMyoRimMesh = new THREE.Mesh(lvMyoRimGeo, lvThickWallMat);

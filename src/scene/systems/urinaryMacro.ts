@@ -1,3 +1,4 @@
+export const ANATOMICAL_RIGHT_KIDNEY_INFERIOR_LOCK = true; // Right kidney sits lower (-Y) under liver right lobe
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { AnatomySex, GraphicsQuality } from '../../core/gameStore';

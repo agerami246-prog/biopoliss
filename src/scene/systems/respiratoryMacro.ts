@@ -197,6 +197,11 @@ const _targetAccentColor = new THREE.Color();
 const _targetAccentEmissive = new THREE.Color();
 const _targetSheenColor = new THREE.Color();
 
+export const MAIN_BRONCHI_ANGLES_DEG = {
+  rightDeg: 25, // Shorter, wider, steeper (~25° from vertical midline)
+  leftDeg: 45,  // Longer, narrower, more horizontal (~45° around heart)
+} as const;
+
 type RespiratoryOrganId = 'trachea' | 'bronchi' | 'lungs' | 'diaphragm';
 
 interface OrganMaterialSet {
@@ -654,7 +659,8 @@ function buildBronchialTreeGroup(
   // =========================================================================
   // A. RIGHT BRONCHIAL TREE (-X: shorter, wider, steeper mainstem -> 3 Lobes)
   // =========================================================================
-  const rightHilum = toLocal(-rx * 0.78, spec.carinaY - 0.032, cz);
+  const rightBronchusDrop = (rx * 0.78) / Math.tan((MAIN_BRONCHI_ANGLES_DEG.rightDeg * Math.PI) / 180);
+  const rightHilum = toLocal(-rx * 0.78, spec.carinaY - Math.min(0.048, rightBronchusDrop * 0.42), cz);
   addBranch(
     [
       new THREE.Vector3(0, 0, 0),
@@ -805,7 +811,8 @@ function buildBronchialTreeGroup(
   // =========================================================================
   // B. LEFT BRONCHIAL TREE (+X: longer, horizontal mainstem -> 2 Lobes + Lingula)
   // =========================================================================
-  const leftHilum = toLocal(rx * 0.92, spec.carinaY - 0.042, cz - 0.002);
+  const leftBronchusDrop = (rx * 0.92) / Math.tan((MAIN_BRONCHI_ANGLES_DEG.leftDeg * Math.PI) / 180);
+  const leftHilum = toLocal(rx * 0.92, spec.carinaY - Math.min(0.046, leftBronchusDrop * 0.85), cz - 0.002);
   addBranch(
     [
       new THREE.Vector3(0, 0, 0),
