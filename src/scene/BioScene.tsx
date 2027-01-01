@@ -39,7 +39,9 @@ import { bioAudioEngine } from '../core/bioAudio';
 import { physiologyEngine } from '../core/physiology';
 import { getAnatomyById } from '../data/anatomyDB';
 import {
+  LOD_RAYCAST_LAYERS,
   LODManager,
+  getRaycastLayerForScale,
   publishPerformanceTelemetry,
   resetPerformanceTelemetry,
 } from './LODManager';
@@ -71,9 +73,17 @@ import {
   disposeObject3D,
   getOptimalPixelRatio,
 } from './webglOptimizer';
-import { ZoomController } from './ZoomController';
+import {
+  SCALE_DISTANCE_BOUNDS,
+  TOUCH_TAP_MAX_DISTANCE_PX,
+  ZoomController,
+  clampDt,
+  evaluateTouchTap,
+} from './ZoomController';
 import { resetCutawayRevisionCache } from '../gameplay/anatomyCutaway';
 import { applyBioPolisV2SceneEffects } from '../gameplay/bioVisualJuice';
+import { v2ExpansionStore } from '../gameplay/v2ExpansionStore';
+import { publishTouchDebugScene } from '../ui/TouchDebugBadge';
 
 export {
   CIRCULATORY_MICRO_ANATOMY_IDS,
@@ -119,7 +129,7 @@ export function isHeartMesoAnatomyId(
 }
 
 const BACKGROUND_HEX = 0x050a14;
-const TAP_MAX_DISTANCE_PX = 6;
+const TAP_MAX_DISTANCE_PX = TOUCH_TAP_MAX_DISTANCE_PX;
 const MIN_CLICKABLE_OPACITY = 0.15;
 
 // Pre-allocated color constants to keep render loop allocation-free
@@ -763,8 +773,9 @@ export function BioScene() {
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
-    // 2. Camera (near = 0.05 to keep Micro tissue cells crisp at close inspection)
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.05, 80);
+    // 2. Camera (near = 0.02 to allow Micro distance down to 0.05 without clipping)
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.02, 80);
+    camera.layers.enableAll();
     camera.position.set(0, 1.42, 4.18);
 
     // 3. Renderer with Lean Config & Smart Adaptive DPR
@@ -799,6 +810,8 @@ export function BioScene() {
     renderer.domElement.style.touchAction = 'none';
     renderer.domElement.style.userSelect = 'none';
     renderer.domElement.style.overscrollBehavior = 'none';
+    renderer.domElement.style.setProperty('-webkit-touch-callout', 'none');
+    renderer.domElement.style.setProperty('-webkit-user-select', 'none');
     container.appendChild(renderer.domElement);
 
     const buildStudioEnvironment = () => {
@@ -863,15 +876,21 @@ export function BioScene() {
     let isSyncingZoomFromCamera = false;
 
     const zoomController = new ZoomController(camera, controls, {
-      minDistance: 0.38,
-      maxDistance: 6.2,
+      minDistance: SCALE_DISTANCE_BOUNDS.micro.min,
+      maxDistance: SCALE_DISTANCE_BOUNDS.macro.max,
       initialZoomLevel: gameStore.getState().zoomLevel,
       macroTarget: MACRO_TARGET_POS,
       focusTarget: getHeartFocusPos(currentSex),
       onZoomChange: (nextZoom) => {
         isSyncingZoomFromCamera = true;
-        gameStore.getState().setZoomLevel(nextZoom);
-        isSyncingZoomFromCamera = false;
+        try {
+          gameStore.getState().setZoomLevel(nextZoom);
+        } finally {
+          isSyncingZoomFromCamera = false;
+        }
+      },
+      onFlightCancel: () => {
+        v2ExpansionStore.cancelCameraFlight();
       },
     });
 
@@ -1099,10 +1118,15 @@ export function BioScene() {
     const atlasPinnedTarget = new THREE.Vector3();
 
     const cancelAtlasFly = () => {
-      if (isAtlasFlying || pendingMacroBoxReq !== null) {
-        isAtlasFlying = false;
-        pendingMacroBoxReq = null;
-        hasAtlasPinnedTarget = false;
+      const hadActiveFlight =
+        isAtlasFlying ||
+        pendingMacroBoxReq !== null ||
+        zoomController.getIsProgrammaticZoom();
+      isAtlasFlying = false;
+      pendingMacroBoxReq = null;
+      hasAtlasPinnedTarget = false;
+      zoomController.cancelFlight();
+      if (hadActiveFlight) {
         v2ExpansionStore.cancelCameraFlight();
       }
     };
@@ -1128,9 +1152,9 @@ export function BioScene() {
         const isWholeSystem = anatomyId === systemId;
         if (targetScale === 'meso') {
           const desiredDist = THREE.MathUtils.clamp(
-            radius * 2.5 + 0.72,
-            1.35,
-            2.65,
+            radius * 2.2 + 0.32,
+            0.45,
+            1.12,
           );
           const rawZoom = zoomController.distanceToZoom(desiredDist);
           atlasTargetZoom = THREE.MathUtils.clamp(rawZoom, 0.38, 0.62);
@@ -1345,7 +1369,8 @@ export function BioScene() {
       lastStoreZoomLevel = state.zoomLevel;
       lastStoreZoomScale = state.zoomScale;
 
-      if (!isAtlasFlying) {
+      if (!isAtlasFlying && !isSyncingZoomFromCamera && !zoomController.getIsSyncingFromControls()) {
+        zoomController.applyScaleDistanceRange(state.zoomScale);
         zoomController.syncFromStore(state.zoomLevel);
       }
 
@@ -1430,6 +1455,7 @@ export function BioScene() {
     let lastPublishedGeos = -1;
     let lastPublishedCalls = -1;
     let lastTelemetryPush = 0;
+    let lastActiveMicroStage: string | null = null;
 
     const syncRendererPixelRatio = (force = false) => {
       const nextDpr = resolveOptimalPixelRatio(
@@ -1500,6 +1526,12 @@ export function BioScene() {
         quality: currentQuality,
         paused: sleeping,
       });
+      const debugScale = gameStore.getState().zoomScale;
+      publishTouchDebugScene(
+        camera.position.distanceTo(controls.target),
+        debugScale,
+        debugScale === 'micro' ? lastActiveMicroStage : null,
+      );
     };
 
     const scheduleAfterSoftwareDraw = (cb: () => void) => {
@@ -1554,6 +1586,7 @@ export function BioScene() {
 
       lastCenterRaycastMs = nowMs;
       _centerNdc.set(0, 0);
+      raycaster.layers.set(LOD_RAYCAST_LAYERS.macro);
       raycaster.setFromCamera(_centerNdc, camera);
       const intersections = raycaster.intersectObjects(macroGroups, true);
 
@@ -1837,6 +1870,7 @@ export function BioScene() {
       restoreMacroOrganIsolation(lodManager);
 
       const ctx = resolveSmartZoomContext(currentZoom);
+      lastActiveMicroStage = ctx.storeZoomScale === 'micro' ? ctx.activeMicroId : null;
 
       if (ctx.storeZoomScale === 'micro') {
         // Smart & Clean "Cell / Micro" Mode:
@@ -2020,9 +2054,9 @@ export function BioScene() {
           pendingMesoOrganFraming = false;
           const radius = Math.max(0.06, _mesoIsoSize.length() * 0.5);
           const idealDist = THREE.MathUtils.clamp(
-            radius * 2.5 + 0.72,
-            1.35,
-            2.65,
+            radius * 2.2 + 0.32,
+            0.45,
+            1.12,
           );
           const idealMesoZoom = THREE.MathUtils.clamp(
             zoomController.distanceToZoom(idealDist),
@@ -2164,7 +2198,7 @@ export function BioScene() {
         return;
       }
 
-      const dt = frame.dt;
+      const dt = clampDt(frame.dt);
       currentFps = Math.round(frame.fps);
 
       if (frame.tierChanged) {
@@ -2253,7 +2287,7 @@ export function BioScene() {
 
         // Preserve current target before ZoomController updates zoom distance
         _preZoomTarget.copy(controls.target);
-        zoomController.update(dt);
+        zoomController.update(dt, now);
 
         // Undo ZoomController's default chest-target drift so Smart Context-Aware Zoom
         // steers smoothly toward the aimed/selected organ (or holds current target on miss)
@@ -2414,29 +2448,47 @@ export function BioScene() {
       }
     };
 
-    // 10. Optimized Tap/Click Raycasting (ONLY against visible active-scale groups)
+    // 10. Optimized Tap/Click Raycasting (ONLY against visible active-scale groups & active LOD layer)
     const activePointers = new Set<number>();
     let tapPointerId: number | null = null;
     let pointerDownX = 0;
     let pointerDownY = 0;
+    let maxActivePointers = 0;
     let multiTouchDetected = false;
+    let lastAcceptedTapMs = -Infinity;
 
     const handlePointerDown = (event: PointerEvent) => {
       if (isRenderSleeping() || currentGameMode === 'hero_arena') return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
 
       activePointers.add(event.pointerId);
+      if (activePointers.size > maxActivePointers) {
+        maxActivePointers = activePointers.size;
+      }
       if (activePointers.size > 1) {
         multiTouchDetected = true;
         tapPointerId = null;
+        cancelAtlasFly();
         return;
       }
 
       cancelAtlasFly();
       multiTouchDetected = false;
+      maxActivePointers = 1;
       tapPointerId = event.pointerId;
       pointerDownX = event.clientX;
       pointerDownY = event.clientY;
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      if (tapPointerId === null || event.pointerId !== tapPointerId) return;
+      const moveDist = Math.hypot(
+        event.clientX - pointerDownX,
+        event.clientY - pointerDownY,
+      );
+      if (moveDist > TAP_MAX_DISTANCE_PX) {
+        tapPointerId = null;
+      }
     };
 
     const handlePointerCancel = (event: PointerEvent) => {
@@ -2446,23 +2498,26 @@ export function BioScene() {
       }
       if (activePointers.size === 0) {
         multiTouchDetected = false;
+        maxActivePointers = 0;
       }
     };
 
     const handlePointerUp = (event: PointerEvent) => {
       activePointers.delete(event.pointerId);
-      const isMatchingSingleTap =
-        !multiTouchDetected && tapPointerId === event.pointerId;
+      const isMatchingPointer = tapPointerId === event.pointerId;
+      const gestureMaxPointers = maxActivePointers;
+      const gestureWasMultiTouch = multiTouchDetected;
 
       if (event.pointerId === tapPointerId) {
         tapPointerId = null;
       }
       if (activePointers.size === 0) {
         multiTouchDetected = false;
+        maxActivePointers = 0;
       }
 
       if (
-        !isMatchingSingleTap ||
+        !isMatchingPointer ||
         isRenderSleeping() ||
         currentGameMode === 'hero_arena' ||
         gameStore.getState().screen !== 'playing'
@@ -2470,20 +2525,37 @@ export function BioScene() {
         return;
       }
 
-      const travelPx = Math.hypot(
-        event.clientX - pointerDownX,
-        event.clientY - pointerDownY,
-      );
-      if (travelPx >= TAP_MAX_DISTANCE_PX) {
+      const nowMs = performance.now();
+      const isValidTap = evaluateTouchTap({
+        startX: pointerDownX,
+        startY: pointerDownY,
+        endX: event.clientX,
+        endY: event.clientY,
+        maxActivePointers: gestureMaxPointers,
+        multiTouchDetected: gestureWasMultiTouch,
+        nowMs,
+        lastAcceptedTapMs,
+      });
+      if (!isValidTap) {
         return;
       }
+      lastAcceptedTapMs = nowMs;
 
       const rect = renderer.domElement.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
-      // Only raycast against currently visible active-scale groups (never hidden layers)
+      // Only raycast against currently visible active-scale groups on the active LOD layer (1/2/3)
       const activeScaleGroups = lodManager.getVisibleActiveGroups();
       if (activeScaleGroups.length === 0) return;
+
+      const currentStoreZoomScale = gameStore.getState().zoomScale;
+      const inMesoIsoForLayer =
+        currentStoreZoomScale === 'meso' &&
+        !isHeartMesoAnatomyId(gameStore.getState().selectedAnatomyId);
+      raycaster.layers.set(getRaycastLayerForScale(currentStoreZoomScale));
+      if (inMesoIsoForLayer) {
+        raycaster.layers.enable(LOD_RAYCAST_LAYERS.macro);
+      }
 
       pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -2583,6 +2655,7 @@ export function BioScene() {
       false,
     );
     canvasEl.addEventListener('pointerdown', handlePointerDown);
+    canvasEl.addEventListener('pointermove', handlePointerMove, { passive: true });
     canvasEl.addEventListener('pointerup', handlePointerUp);
     canvasEl.addEventListener('pointercancel', handlePointerCancel);
     canvasEl.addEventListener('wheel', handleZoomInputStart, { passive: true });
@@ -2787,6 +2860,7 @@ export function BioScene() {
           false,
         );
         canvasEl.removeEventListener('pointerdown', handlePointerDown);
+        canvasEl.removeEventListener('pointermove', handlePointerMove);
         canvasEl.removeEventListener('pointerup', handlePointerUp);
         canvasEl.removeEventListener('pointercancel', handlePointerCancel);
         canvasEl.removeEventListener('wheel', handleZoomInputStart);
@@ -2859,7 +2933,7 @@ export function BioScene() {
     <div
       ref={containerRef}
       aria-label="صحنه سه‌بعدی زیست‌شهر"
-      className="fixed inset-0 z-0 overflow-hidden bg-[#050a14] touch-none select-none overscroll-none"
+      className="bio-canvas-container fixed inset-0 z-0 overflow-hidden bg-[#050a14] touch-none select-none overscroll-none"
     />
   );
 }

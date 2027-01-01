@@ -1,5 +1,4 @@
 # BioPolis — Current Project State
-
 - **Version:** v3.3 Mobile & APK Export Ready (230/230 phases — includes 20-Phase Mobile & GitHub APK Optimization)
 - **Completed (Phases 1–210 — 100% Complete):**
   - **Volume 1 (Phases 1–60):** Core 11-system 3D simulator (male/female), 3-scale zoom, 12 microscopic scenes, domino effect, Web Audio engine, clinical scenarios, UX 1–5.5, v1.1 Explore/Lab modes.
@@ -24,3 +23,4 @@
 - **P0/P1 Audit Hardening:** 4-Tab Menu Surgery (zero button wall), First-Run 4-Role Launchpad + Educational Safety Gate, 3-Step Touch Quick-Start Ribbon, Autism Parent Exit Gate + Hard Sensory Lock, 3-Tier Evidence & 115 Safety Banners, WebGL Pause Behind Modals, Dual-Key Backup Save (`biopolis_save_v1_backup`), LazyModalBoundary, and WebView-Safe Offline Export.
 - **Key Directories:** `src/gameplay/`, `src/ui/gameplay/`, `nativeBridge.ts`
 - **Save Key:** `biopolis_save_v1`
+- **v3.4.1 (Mobile Touch + 3-Scale Zoom/LOD Fix):** Fixed missing `v2ExpansionStore` import in `BioScene.tsx` (root cause of frozen rAF/touch/camera), added `pointer-events-none` HUD pass-through + atomic selectors in `App.tsx`/`ECGMonitor.tsx`, `TOUCH_TAP_MAX_DISTANCE_PX=8` + `80ms` debounce, `ZoomController` piecewise `0.05..4.5` bounds + `flightEpoch++` + 8Hz `isSyncingFromControls` reverse-sync, `LODManager` Layer 1/2/3 raycast + immediate micro `disposeObject3D`, and `touchAndZoomLod.test.ts` (6 tests).

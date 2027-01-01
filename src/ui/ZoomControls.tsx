@@ -253,7 +253,7 @@ export function ZoomControls() {
               />
             </div>
 
-            {/* Scale Boundary Ticks: 35% (Meso) and 70% (Micro) */}
+            {/* Scale Boundary Ticks: 35% (Meso) and 80% (Micro) */}
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-1 h-px bg-slate-500/60"
@@ -262,7 +262,7 @@ export function ZoomControls() {
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-1 h-px bg-slate-500/60"
-              style={{ bottom: '70%' }}
+              style={{ bottom: '80%' }}
             />
 
             {/* Compact Slider Thumb */}

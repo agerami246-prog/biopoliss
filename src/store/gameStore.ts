@@ -1574,8 +1574,8 @@ export function createDefaultActiveLayers(): ActiveLayersMap {
 }
 
 export function deriveZoomScale(zoomLevel: number): ZoomScale {
-  if (zoomLevel < 0.35) return 'macro';
-  if (zoomLevel < 0.7) return 'meso';
+  if (!Number.isFinite(zoomLevel) || zoomLevel <= 0.35) return 'macro';
+  if (zoomLevel < 0.8) return 'meso';
   return 'micro';
 }
 

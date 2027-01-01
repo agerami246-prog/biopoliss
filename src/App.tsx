@@ -30,6 +30,7 @@ import LayerManager from './ui/LayerManager';
 import MicroViewSwitcher from './ui/MicroViewSwitcher';
 import PauseSettingsModal from './ui/PauseSettingsModal';
 import PerformanceBadge from './ui/PerformanceBadge';
+import TouchDebugBadge from './ui/TouchDebugBadge';
 import ScenarioHost from './ui/ScenarioHost';
 import StartMenu from './ui/StartMenu';
 import VitalsHUD from './ui/VitalsHUD';
@@ -110,30 +111,28 @@ const QuickStartRibbon = lazy(() => import('./ui/gameplay/QuickStartRibbon'));
 import LazyModalBoundary from './ui/gameplay/LazyModalBoundary';
 
 export default function App() {
-  const {
-    screen,
-    sex,
-    language,
-    soundEnabled,
-    activeGameMode,
-    activeScenarioId,
-    scenarioStatus,
-    isAtlasModalOpen,
-    isClinicalPharmacologyOpen,
-    isClinicalIcuAbgOpen,
-    isClinicalCardiologyEcgOpen,
-    isSettingsModalOpen,
-    setScreen,
-    setSex,
-    toggleSound,
-    setScenarioModalOpen,
-    setAtlasModalOpen,
-    setClinicalPharmacologyOpen,
-    setClinicalIcuAbgOpen,
-    setClinicalCardiologyEcgOpen,
-    setSettingsModalOpen,
-    resetStore,
-  } = useGameStore();
+  const screen = useGameStore((s) => s.screen);
+  const sex = useGameStore((s) => s.sex);
+  const language = useGameStore((s) => s.language);
+  const soundEnabled = useGameStore((s) => s.soundEnabled);
+  const activeGameMode = useGameStore((s) => s.activeGameMode);
+  const activeScenarioId = useGameStore((s) => s.activeScenarioId);
+  const scenarioStatus = useGameStore((s) => s.scenarioStatus);
+  const isAtlasModalOpen = useGameStore((s) => s.isAtlasModalOpen);
+  const isClinicalPharmacologyOpen = useGameStore((s) => s.isClinicalPharmacologyOpen);
+  const isClinicalIcuAbgOpen = useGameStore((s) => s.isClinicalIcuAbgOpen);
+  const isClinicalCardiologyEcgOpen = useGameStore((s) => s.isClinicalCardiologyEcgOpen);
+  const isSettingsModalOpen = useGameStore((s) => s.isSettingsModalOpen);
+  const setScreen = useGameStore((s) => s.setScreen);
+  const setSex = useGameStore((s) => s.setSex);
+  const toggleSound = useGameStore((s) => s.toggleSound);
+  const setScenarioModalOpen = useGameStore((s) => s.setScenarioModalOpen);
+  const setAtlasModalOpen = useGameStore((s) => s.setAtlasModalOpen);
+  const setClinicalPharmacologyOpen = useGameStore((s) => s.setClinicalPharmacologyOpen);
+  const setClinicalIcuAbgOpen = useGameStore((s) => s.setClinicalIcuAbgOpen);
+  const setClinicalCardiologyEcgOpen = useGameStore((s) => s.setClinicalCardiologyEcgOpen);
+  const setSettingsModalOpen = useGameStore((s) => s.setSettingsModalOpen);
+  const resetStore = useGameStore((s) => s.resetStore);
 
   const activeV2Modal = useV2ExpansionStore((state) => state.activeV2Modal);
   const roleProfile = useV2ExpansionStore((state) => state.progress.roleProfile);
@@ -506,9 +505,9 @@ export default function App() {
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 px-[max(0.5rem,env(safe-area-inset-left,0px))] pt-[max(0.5rem,env(safe-area-inset-top,0px))] sm:px-4 sm:pt-[max(0.75rem,env(safe-area-inset-top,0px))]">
         <div className="mx-auto flex max-w-[1600px] flex-col items-center gap-1.5">
           {/* Single Slim Top Control Row (min-h-[40px], gap-1.5) */}
-          <header className="pointer-events-auto flex min-h-[40px] w-full items-center justify-between gap-1.5">
+          <header className="pointer-events-none flex min-h-[44px] w-full items-center justify-between gap-1.5">
             {/* Start: Compact Back to Menu + Challenges + Atlas Switcher Buttons */}
-            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 onClick={() => setScreen('menu')}
@@ -609,7 +608,7 @@ export default function App() {
             <div
               role="radiogroup"
               aria-label={t(language, 'sex.liveSwitchAria')}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border border-cyan-400/25 bg-[#0a1224]/90 p-1 shadow-[0_8px_24px_rgba(2,6,23,0.55)] backdrop-blur-md"
+              className="pointer-events-auto inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-cyan-400/25 bg-[#0a1224]/90 p-1 shadow-[0_8px_24px_rgba(2,6,23,0.55)] backdrop-blur-md"
             >
               {SEX_PROFILE_LIST.map((profile) => {
                 const isSelected = sex === profile.id;
@@ -644,7 +643,7 @@ export default function App() {
             </div>
 
             {/* End: Compact One-Tap Sound Mute/Unmute + Pause / Settings Controls */}
-            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -712,6 +711,7 @@ export default function App() {
       {/* Floating Simulator HUD Panels (hidden during Cellular Hero Arena) */}
       {activeGameMode === 'simulator' && (screen === 'playing' || screen === 'paused') && <ZoomHUD />}
       {activeGameMode === 'simulator' && (screen === 'playing' || screen === 'paused') && <PerformanceBadge />}
+      {(screen === 'playing' || screen === 'paused') && <TouchDebugBadge />}
       {activeGameMode === 'simulator' && (screen === 'playing' || screen === 'paused') && <MicroViewSwitcher />}
       {activeGameMode === 'simulator' && (screen === 'playing' || screen === 'paused') && (
         <ContextualControlsHost />

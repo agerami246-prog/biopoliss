@@ -487,14 +487,14 @@ export function ECGMonitor({
       return null;
     }
     return (
-      <div dir={dir} className="pointer-events-auto flex justify-center">
+      <div dir={dir} className="pointer-events-none flex justify-center">
         <button
           type="button"
           onClick={() => handleSetExpanded(true)}
           aria-expanded={false}
           aria-label={t(language, 'ecg.expandAria')}
           title={t(language, 'ecg.expandTitle')}
-          className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg border border-white/10 bg-slate-950/80 px-2.5 text-[11px] font-semibold text-slate-200 shadow-lg backdrop-blur-xl transition-all duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 active:scale-95"
+          className="pointer-events-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-white/10 bg-slate-950/80 px-3 text-[11px] font-semibold text-slate-200 shadow-lg backdrop-blur-xl transition-all duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 active:scale-95"
         >
           <span
             aria-hidden="true"
@@ -524,7 +524,7 @@ export function ECGMonitor({
         }
       }}
       title={t(language, 'ecg.collapseTitle')}
-      className="group relative flex h-[56px] w-full max-w-md cursor-pointer flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-950/85 shadow-2xl backdrop-blur-xl transition-all duration-150 hover:border-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 sm:h-[60px] lg:max-w-[540px]"
+      className="pointer-events-auto group relative flex h-[56px] w-full max-w-md cursor-pointer flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-950/85 shadow-2xl backdrop-blur-xl transition-all duration-150 hover:border-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 sm:h-[60px] lg:max-w-[540px]"
     >
       {/* Subtle Top Overlay Bar: Rhythm Status + Lead II + Collapse Tap Indicator */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-5 items-center justify-between px-2.5 pt-1">

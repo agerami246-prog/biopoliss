@@ -215,7 +215,7 @@ export function ZoomHUD() {
               />
             </div>
 
-            {/* Subtle 0.35 (Meso) and 0.70 (Micro) Scale Boundary Ticks */}
+            {/* Subtle 0.35 (Meso) and 0.80 (Micro) Scale Boundary Ticks */}
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-1 h-px bg-slate-500/55"
@@ -224,7 +224,7 @@ export function ZoomHUD() {
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-1 h-px bg-slate-500/55"
-              style={{ bottom: '70%' }}
+              style={{ bottom: '80%' }}
             />
 
             {/* Tactile Slider Thumb */}

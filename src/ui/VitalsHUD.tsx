@@ -892,7 +892,7 @@ export function VitalsHUD() {
 
         {/* Floating Translucent Live ECG Monitor Drawer (Collapsed by default; absolute overlay so expanding NEVER pushes HUD down) */}
         {isEcgExpanded && (
-          <div className="pointer-events-auto absolute inset-x-0 top-[calc(100%+4px)] z-30 flex justify-center">
+          <div className="pointer-events-none absolute inset-x-0 top-[calc(100%+4px)] z-30 flex justify-center">
             <ECGMonitor
               expanded={isEcgExpanded}
               onToggleExpand={setIsEcgExpanded}

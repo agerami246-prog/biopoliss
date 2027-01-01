@@ -8,7 +8,8 @@ import type {
 } from '../core/gameStore';
 import { deriveZoomScale } from '../core/gameStore';
 import { getScaleWeights } from './ZoomController';
-import { disposeObject3D, freezeStaticTransforms } from './memoryUtils';
+import { disposeObject3D } from './disposeUtils';
+import { freezeStaticTransforms } from './memoryUtils';
 import {
   type FallbackSystemId,
   SCENE_MODULES,
@@ -82,10 +83,26 @@ interface ManagedModuleEntry {
   builtSex: AnatomySex | null;
 }
 
+export const LOD_RAYCAST_LAYERS: Record<ZoomScale, 1 | 2 | 3> = {
+  macro: 1,
+  meso: 2,
+  micro: 3,
+} as const;
+
+export function getRaycastLayerForScale(scale: ZoomScale): 1 | 2 | 3 {
+  return LOD_RAYCAST_LAYERS[scale];
+}
+
+function assignSubtreeScaleLayer(group: THREE.Group, scale: ZoomScale): void {
+  const layer = getRaycastLayerForScale(scale);
+  group.traverse((obj) => {
+    obj.layers.enable(layer);
+  });
+}
+
 const ACTIVATION_WEIGHT_THRESHOLD = 0.01;
 const MIN_UPDATABLE_OPACITY = 0.01;
 const INACTIVE_DISPOSAL_DELAY_SEC = 2.0;
-const MICRO_WARM_RETENTION_SEC = 5.0;
 const OPACITY_DAMP_LAMBDA = 12.0;
 
 // Macro chest/thorax systems gently attenuated ahead of Heart Meso so the 4-chamber heart is never occluded
@@ -407,7 +424,11 @@ export class LODManager {
           ? Math.max(weights.meso, 0.12)
           : weights.meso;
 
-    const effectiveMicroWeight = allowMicroTransition ? weights.micro : 0;
+    const effectiveMicroWeight = allowMicroTransition
+      ? zoomScale === 'micro'
+        ? Math.max(weights.micro, 1)
+        : weights.micro
+      : 0;
     const effectiveMesoWeight = shouldShowHeartMeso
       ? clamp01(rawMesoWeight * (1 - effectiveMicroWeight))
       : 0;
@@ -425,7 +446,7 @@ export class LODManager {
       this.currentSex = sex;
     }
 
-    const safeDt = Math.max(0, dt);
+    const safeDt = Number.isFinite(dt) ? Math.min(Math.max(0, dt), 0.05) : 0;
     this.activityTickCounter += 1;
 
     // Resolve deterministic active Micro target ID so only the single active Micro view can lazy-build
@@ -512,6 +533,7 @@ export class LODManager {
           }
 
           const nextGroup = config.build(graphicsQuality, sex);
+          assignSubtreeScaleLayer(nextGroup, config.scale);
           if (config.scale === 'micro' && microFocusTarget) {
             nextGroup.position.copy(microFocusTarget);
           }
@@ -568,22 +590,8 @@ export class LODManager {
         if (graphicsQuality === 'low' || staleForCurrentSettings) {
           this.disposeEntry(entry);
         } else if (config.scale === 'micro') {
-          entry.inactiveElapsed += safeDt;
-          // Keep at most the single most-recently-used Micro module warm for up to 5 seconds;
-          // immediately dispose older inactive Micro scenes or dispose when leaving Micro scale > 5s.
-          const isMostRecentWarmMicro = config.id === this.warmMicroModuleId;
-          const leftMicroScaleTooLong =
-            this.microScaleInactiveSec > MICRO_WARM_RETENTION_SEC;
-          const inactiveTooLong =
-            entry.inactiveElapsed > MICRO_WARM_RETENTION_SEC;
-
-          if (
-            !isMostRecentWarmMicro ||
-            leftMicroScaleTooLong ||
-            inactiveTooLong
-          ) {
-            this.disposeEntry(entry);
-          }
+          // Immediately dispose inactive Micro stages via disposeObject3D to guarantee zero WebGL leaks
+          this.disposeEntry(entry);
         } else {
           entry.inactiveElapsed += safeDt;
           if (entry.inactiveElapsed > INACTIVE_DISPOSAL_DELAY_SEC) {
